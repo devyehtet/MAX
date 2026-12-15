@@ -1,0 +1,50 @@
+diff --git a/src/app/globals.css b/src/app/globals.css
+index 9b51ac0..3576170 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -92,3 +92,5 @@
+ .transfer-budget{margin:32px 0;padding:24px;border:1px solid var(--ink);border-top:4px solid var(--red);background:var(--paper)}.prose .transfer-budget h2{margin:8px 0 14px;font-size:30px}.transfer-budget-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:22px 0}.transfer-budget-fields label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600;min-width:0}.transfer-budget-fields input,.transfer-budget-fields select{width:100%;height:56px;min-height:56px;margin-top:auto;min-width:0;border:1px solid var(--muted);padding:12px;background:#fff;color:var(--ink);font:inherit;font-size:16px;border-radius:0}.transfer-budget-fields :is(input,select):focus-visible{outline:3px solid var(--red);outline-offset:3px}.prose .transfer-budget-help{font-size:13px;line-height:1.7;color:var(--muted)}.transfer-budget-result{padding:20px;background:#fff;border-left:3px solid var(--ink)}.transfer-budget-result dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.transfer-budget-result dt{font-size:13px;color:var(--muted)}.transfer-budget-result dd{margin:6px 0 0;font-weight:700;font-size:22px;line-height:1.4}.prose .transfer-budget-result p{font-size:14px;line-height:1.7;margin:14px 0 0}.transfer-budget-result ul{margin:0;padding-left:20px}.transfer-budget .section-sources{margin-bottom:0}@media(max-width:600px){.transfer-budget{padding:18px}.transfer-budget-fields,.transfer-budget-result dl{grid-template-columns:1fr}.prose .transfer-budget h2{font-size:26px}}
+ 
+ .prose .transfer-budget-fare{font-size:14px;line-height:1.7;overflow-wrap:anywhere;padding:12px 0;border-bottom:1px solid var(--line)}
++/* Direct local-network advertisement. Fixed space prevents layout shift. */
++.reach-publisher-ad{padding:22px 0 28px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:24px;margin-bottom:30px;background:var(--paper)}.reach-publisher-ad-label{display:flex;justify-content:space-between;gap:16px;margin-bottom:16px;color:var(--muted);font:10px/1.6 'Courier New',monospace;letter-spacing:1.5px}.reach-publisher-ad-slot{display:flex;justify-content:center;min-height:250px}.reach-publisher-ad-slot iframe{flex-shrink:0}@media(max-width:540px){.reach-publisher-ad-label{font-size:9px;letter-spacing:1px}.reach-publisher-ad{padding-top:17px;padding-bottom:22px}.reach-publisher-ad-label span:last-child{display:none}}
+diff --git a/src/app/page.jsx b/src/app/page.jsx
+index ca6c7a0..4cdcc52 100644
+--- a/src/app/page.jsx
++++ b/src/app/page.jsx
+@@ -1,6 +1,7 @@
+ import {connection} from 'next/server';
+ import {currentNews} from '@/lib/news-lifecycle.mjs';
+ import CoverStories from '@/components/cover-stories';
++import ReachAd from '@/components/reach-ad';
+ import {eventDate,isUpcoming} from '@/lib/events.mjs';
+ import StructuredData from '@/components/structured-data';
+ import {siteSchema} from '@/lib/seo.mjs';
+@@ -23,6 +24,7 @@ export default async function Home(){
+  {story:story('bkk-hotels'),label:'Places to stay / Bangkok',title:'Check in. See the city differently.',description:'From riverside classics to contemporary stays, find your Bangkok base.',action:'Explore the hotel guide'}
+  ].filter(({story:s})=>s&&photoFor(s.img)).map(({story:s,...copy})=>({...copy,id:s.id,href:guideUrl(s),photo:photoFor(s.img)}))}/></section>
+  <section className="destination-bar container" aria-label="Choose a city"><div><span className="eyebrow">GO SOMEWHERE GOOD</span><h2>Your city. Your next plan.</h2></div><div className="destination-pills">{['bkk','cnx','hkt','tyo','sin','lon'].map(id=>{const c=cityFor(id);return <Link key={id} href={cityUrl(c)}>{c.name} <span>↗</span></Link>})}<Link href="/cities" className="all-cities">All {data.cities.length} cities ↗</Link></div></section>
++ <ReachAd serverOrigin={process.env.NEXT_PUBLIC_REACH_AD_SERVER} placementId={process.env.NEXT_PUBLIC_REACH_PLACEMENT_ID}/>
+  <section className="container editorial-section" id="city-edit-30"><SectionTitle eyebrow="THE SIDESTREET CITY EDIT" title={`${cityEdit.length} REASONS TO GO OUT`} href="/city-edit" label="Explore the city edit"/><p className="section-intro">A Bangkok house visit, Lisbon pastries, Seoul market meals and a different side of Amsterdam. Find a plan that fits the way you like to travel.</p><div className="story-grid three">{['bangkok-jim-thompson-house-guided-visit','lisbon-pasteis-de-belem-bakery-stop','seoul-gwangjang-market-food-shopping-choice','amsterdam-museum-canals-ferry','sydney-opera-house-tour-or-show','cape-town-kirstenbosch-garden-day'].map(slug=>data.stories.find(s=>s.slug===slug)).filter(Boolean).map(s=><StoryCard key={s.id} story={s}/>)}</div></section>
+  <section className="container editorial-section best-home"><SectionTitle eyebrow="THE SIDESTREET SHORTLIST" title="THE BEST, FOR YOUR KIND OF TRIP" href="/best-of" label="Explore our picks"/><p className="section-intro">Named businesses. Venue photographs. A clear reason to choose each one. Find the food stop or stay that fits your plan.</p><div className="story-grid best-grid">{data.stories.filter(s=>s.roundup).slice(-2).map(s=><StoryCard key={s.id} story={s}/>)}</div></section>
+  <section className="container editorial-section" id="city-news-edit"><SectionTitle eyebrow={`THE CITY UPDATE / ${edition}`} title="DATED CITY UPDATES" href={topicUrl('news')} label="More city news"/><p className="section-intro">Announced programmes still within their published period. Each guide separates source dates, visitor choices and current booking checks.</p><div className="story-grid three">{latestNews.map(s=><StoryCard key={s.id} story={s}/>)}</div></section>
+diff --git a/src/components/reach-ad.jsx b/src/components/reach-ad.jsx
+new file mode 100644
+index 0000000..65e9967
+--- /dev/null
++++ b/src/components/reach-ad.jsx
+@@ -0,0 +1,14 @@
++// A direct iframe avoids a third-party script dependency in the publisher page.
++export default function ReachAd({serverOrigin,placementId}) {
++  if (!serverOrigin || !/^pl_[a-f0-9]{32}$/.test(placementId || '')) return null;
++  return <aside className="reach-publisher-ad container" aria-label="Advertisement">
++    <div className="reach-publisher-ad-label"><span>ADVERTISEMENT</span><span>LOCAL CONNECTIONS / REACH</span></div>
++    <div className="reach-publisher-ad-slot"><iframe
++      src={`${serverOrigin}/serve/${placementId}`}
++      title="Advertisement — Reach local network"
++      width="300" height="250" loading="lazy" referrerPolicy="origin"
++      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
++      style={{border:0,display:'block',maxWidth:'100%'}}
++    /></div>
++  </aside>;
++}

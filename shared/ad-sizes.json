@@ -1,0 +1,20 @@
+[
+ {"width":300,"height":250,"name":"Medium rectangle","group":"Rectangle"},
+ {"width":336,"height":280,"name":"Large rectangle","group":"Rectangle"},
+ {"width":250,"height":250,"name":"Square","group":"Rectangle"},
+ {"width":200,"height":200,"name":"Small square","group":"Rectangle"},
+ {"width":728,"height":90,"name":"Leaderboard","group":"Desktop banner"},
+ {"width":970,"height":90,"name":"Large leaderboard","group":"Desktop banner"},
+ {"width":970,"height":250,"name":"Billboard","group":"Desktop banner"},
+ {"width":468,"height":60,"name":"Full banner","group":"Desktop banner"},
+ {"width":120,"height":600,"name":"Skyscraper","group":"Vertical"},
+ {"width":160,"height":600,"name":"Wide skyscraper","group":"Vertical"},
+ {"width":300,"height":600,"name":"Half page","group":"Vertical"},
+ {"width":300,"height":1050,"name":"Portrait","group":"Vertical"},
+ {"width":320,"height":50,"name":"Mobile banner","group":"Mobile banner"},
+ {"width":320,"height":100,"name":"Large mobile banner","group":"Mobile banner"},
+ {"width":300,"height":50,"name":"Small mobile banner","group":"Mobile banner"},
+ {"width":300,"height":100,"name":"Mobile rectangle banner","group":"Mobile banner"},
+ {"width":640,"height":100,"name":"Wide mobile banner","group":"Mobile banner"},
+ {"width":320,"height":480,"name":"Mobile portrait","group":"Mobile banner"}
+]

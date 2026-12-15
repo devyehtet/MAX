@@ -1,0 +1,7 @@
+[
+ {"id":"food","label":"Food & drink"},
+ {"id":"travel","label":"Travel"},
+ {"id":"hotels","label":"Hotels & stays"},
+ {"id":"music","label":"Music & culture"},
+ {"id":"things","label":"Things to do"}
+]

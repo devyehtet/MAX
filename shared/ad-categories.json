@@ -1,0 +1,22 @@
+[
+  {
+    "id": "all",
+    "label": "General Ads",
+    "pages": "All pages"
+  },
+  {
+    "id": "restaurant",
+    "label": "Restaurant Ads",
+    "pages": "Food pages"
+  },
+  {
+    "id": "hotel",
+    "label": "Hotel Ads",
+    "pages": "Travel and Hotel pages"
+  },
+  {
+    "id": "travel",
+    "label": "Travel Ads",
+    "pages": "Travel pages"
+  }
+]

@@ -1,0 +1,11 @@
+.campaign-directory-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:16px;align-items:end;padding:0 21px 18px}
+.campaign-directory-filters>label{display:grid;gap:8px;font-size:12px;color:#b9cbc3;min-width:0}
+.campaign-directory-filters select{box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:42px;padding:9px 12px;border:1px solid #34473f;border-radius:7px;background:#0c1411;color:#e3ede7;font:inherit;font-size:12px}
+.campaign-directory-filters select:focus-visible{outline:2px solid #00d69b;outline-offset:2px}
+.campaign-directory-filters>.button{min-height:42px;white-space:nowrap}
+.campaign-directory-filters>.button:disabled{opacity:.45;cursor:default}
+.campaign-directory-summary{display:flex;align-items:center;gap:12px;padding:0 21px 16px;color:#8fa69a;font-size:11px;line-height:1.6}
+.campaign-directory-summary strong{color:#d2e8db;font-weight:550}
+.campaign-publisher-names{max-width:330px;white-space:normal;line-height:1.6!important}
+@media(max-width:800px){.campaign-directory-filters{gap:12px;padding-left:16px;padding-right:16px}.campaign-directory-summary{padding-left:16px;padding-right:16px}}
+@media(max-width:540px){.campaign-directory-filters{grid-template-columns:1fr}.campaign-directory-filters>.button{justify-self:start}.campaign-directory-filters select{font-size:13px}.campaign-directory-summary{font-size:11px}}

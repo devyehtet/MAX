@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {localDate,campaignSchedule} from '../src/campaign-schedule.mjs';
+test('changing a creative preserves untouched schedule seconds and milliseconds',()=>{const c={starts_at:Date.parse('2026-11-25T14:55:37.871Z'),ends_at:Date.parse('2027-01-05T08:12:58.317Z')};assert.deepEqual(campaignSchedule({startsAt:localDate(c.starts_at),endsAt:localDate(c.ends_at)},c),{startsAt:new Date(c.starts_at).toISOString(),endsAt:new Date(c.ends_at).toISOString()});});
+test('an explicitly changed or cleared schedule still applies',()=>{const c={starts_at:Date.parse('2026-11-25T14:55:37.871Z'),ends_at:Date.parse('2027-01-05T08:12:58.317Z')},chosen=localDate(c.starts_at+3600000);assert.deepEqual(campaignSchedule({startsAt:chosen,endsAt:''},c),{startsAt:new Date(chosen).toISOString(),endsAt:null});assert.deepEqual(campaignSchedule({startsAt:'',endsAt:''},null),{startsAt:undefined,endsAt:null});});

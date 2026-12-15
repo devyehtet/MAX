@@ -1,0 +1,243 @@
+[
+  {
+    "id": "animated",
+    "name": "Animated banner",
+    "group": "Display",
+    "description": "Animated headline, image and CTA in an in-page slot.",
+    "minAssets": 0
+  },
+  {
+    "id": "native",
+    "name": "Native / responsive card",
+    "group": "Display",
+    "description": "Image, headline, body and CTA arranged to fit the slot.",
+    "minAssets": 0
+  },
+  {
+    "id": "carousel",
+    "name": "Swipe carousel",
+    "group": "Gallery",
+    "description": "Swipe or use arrows to explore multiple cards.",
+    "minAssets": 2
+  },
+  {
+    "id": "gallery",
+    "name": "Image gallery",
+    "group": "Gallery",
+    "description": "A hero image with selectable thumbnails.",
+    "minAssets": 2
+  },
+  {
+    "id": "flipbook",
+    "name": "Flipbook",
+    "group": "Gallery",
+    "description": "Turn interactive product pages.",
+    "minAssets": 2
+  },
+  {
+    "id": "cube",
+    "name": "3D cube",
+    "group": "Gallery",
+    "description": "Rotate a CSS 3D cube through four image faces.",
+    "minAssets": 2
+  },
+  {
+    "id": "panorama",
+    "name": "360 / panorama viewer",
+    "group": "Interactive",
+    "description": "Drag to pan across a wide image; this is an image viewer, not a 3D model renderer.",
+    "minAssets": 1
+  },
+  {
+    "id": "parallax",
+    "name": "Parallax",
+    "group": "Interactive",
+    "description": "Layered image motion follows pointer movement.",
+    "minAssets": 1
+  },
+  {
+    "id": "hotspots",
+    "name": "Interactive hotspots",
+    "group": "Interactive",
+    "description": "Tap image points to reveal product information.",
+    "minAssets": 1
+  },
+  {
+    "id": "tabs",
+    "name": "Tabbed experience",
+    "group": "Interactive",
+    "description": "Switch between content and image panels.",
+    "minAssets": 0
+  },
+  {
+    "id": "countdown",
+    "name": "Countdown",
+    "group": "Interactive",
+    "description": "A live countdown to your configured campaign moment.",
+    "minAssets": 0,
+    "requiresDate": true
+  },
+  {
+    "id": "scratch",
+    "name": "Scratch to reveal",
+    "group": "Gamified",
+    "description": "Erase the cover with touch or pointer to reveal an offer.",
+    "minAssets": 0
+  },
+  {
+    "id": "poll",
+    "name": "Poll",
+    "group": "Interactive",
+    "description": "Choose an answer; track anonymous ad interactions.",
+    "minAssets": 0
+  },
+  {
+    "id": "quiz",
+    "name": "Quiz",
+    "group": "Gamified",
+    "description": "A question with answer feedback and a CTA.",
+    "minAssets": 0
+  },
+  {
+    "id": "playable",
+    "name": "Playable mini game",
+    "group": "Gamified",
+    "description": "A tap-to-collect mini game with a completion CTA.",
+    "minAssets": 0
+  },
+  {
+    "id": "video",
+    "name": "In-banner video",
+    "group": "Video",
+    "description": "Inline video with controls and quartile tracking.",
+    "minAssets": 0,
+    "requiresVideo": true
+  },
+  {
+    "id": "video-gallery",
+    "name": "Video + product gallery",
+    "group": "Video",
+    "description": "Video alongside selectable product cards.",
+    "minAssets": 1,
+    "requiresVideo": true
+  },
+  {
+    "id": "expandable",
+    "name": "Expanding banner",
+    "group": "Expanding",
+    "description": "Click to open a larger experience; SDK provides a close control.",
+    "minAssets": 0,
+    "overlay": true
+  },
+  {
+    "id": "multidirectional",
+    "name": "Multi-directional expanding",
+    "group": "Expanding",
+    "description": "Open a larger viewport experience from any slot position.",
+    "minAssets": 0,
+    "overlay": true
+  },
+  {
+    "id": "pushdown",
+    "name": "Push-down",
+    "group": "Expanding",
+    "description": "Click to increase the slot height and push page content down.",
+    "minAssets": 0,
+    "overlay": true
+  },
+  {
+    "id": "lightbox",
+    "name": "Lightbox",
+    "group": "Overlay",
+    "description": "User-initiated centered overlay with an always-available SDK close button.",
+    "minAssets": 0,
+    "overlay": true
+  },
+  {
+    "id": "interstitial",
+    "name": "Web interstitial",
+    "group": "Overlay",
+    "description": "User-initiated near-fullscreen experience. No forced navigation or unclosable screen.",
+    "minAssets": 0,
+    "overlay": true
+  },
+  {
+    "id": "sticky",
+    "name": "Sticky / anchor",
+    "group": "Overlay",
+    "description": "Publisher-approved corner anchor with a close control.",
+    "minAssets": 0,
+    "overlay": true
+  },
+  {
+    "id": "html5",
+    "name": "HTML5 / standalone ZIP",
+    "group": "Custom",
+    "description": "Self-contained HTML/CSS/JS, Canvas, WebGL or playable ZIP. Uses ReachAd.exit/expand/collapse, not Google Studio Enabler.",
+    "minAssets": 0,
+    "requiresZip": true
+  },
+  {
+    "id": "memory",
+    "name": "Memory match",
+    "group": "Gamified",
+    "description": "Turn six photo cards and match three pairs. Includes replay and completion feedback.",
+    "minAssets": 3
+  },
+  {
+    "id": "spin",
+    "name": "Spin to discover",
+    "group": "Gamified",
+    "description": "Spin a destination wheel to discover one of your configured choices. No prizes or purchase required.",
+    "minAssets": 1
+  },
+  {
+    "id": "puzzle",
+    "name": "Photo slide puzzle",
+    "group": "Gamified",
+    "description": "Solve a six-tile photo puzzle with touch or keyboard-accessible tile buttons.",
+    "minAssets": 1
+  },
+  {
+    "id": "shop-carousel",
+    "name": "Product carousel",
+    "group": "Shoppable",
+    "description": "Browse products with photographs, prices and individually tracked destination links.",
+    "minAssets": 0,
+    "requiresProducts": true
+  },
+  {
+    "id": "shop-grid",
+    "name": "Collection grid",
+    "group": "Shoppable",
+    "description": "A compact two-by-two collection with a separate product link on each card.",
+    "minAssets": 0,
+    "requiresProducts": true,
+    "maxProducts": 4
+  },
+  {
+    "id": "shop-lookbook",
+    "name": "Shoppable lookbook",
+    "group": "Shoppable",
+    "description": "A full-photo editorial lookbook with a featured-product panel and selectable product dots.",
+    "minAssets": 1,
+    "requiresProducts": true
+  },
+  {
+    "id": "shop-compare",
+    "name": "Product comparison",
+    "group": "Shoppable",
+    "description": "Compare two products side by side, then open the product you prefer.",
+    "minAssets": 0,
+    "requiresProducts": true,
+    "maxProducts": 2
+  },
+  {
+    "id": "parallax-cube",
+    "name": "Parallax product cube",
+    "group": "Gamified",
+    "description": "Full-slot 3D artwork cube with pointer parallax, touch swipes, optional video and a foreground cutout layer.",
+    "minAssets": 2,
+    "supportsVideo": true
+  }
+]

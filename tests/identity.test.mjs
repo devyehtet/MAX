@@ -1,0 +1,63 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash,createHmac,randomBytes} from 'node:crypto';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createStore} from '../server/store.mjs';
+import {createRemoteStore} from '../server/remote-store.mjs';
+import {createIdentityService} from '../server/identity-service.mjs';
+import {createAudienceService} from '../server/audience-service.mjs';
+import {createPublisherSDK} from '../server/publisher-sdk.mjs';
+import {verifyAudience} from '../server/segments.mjs';
+import {AUDIENCE_NOTICE} from '../server/audience-model.mjs';
+const hash=s=>createHash('sha256').update(s).digest('hex');
+for(const remote of [false,true])test(`${remote?'libSQL':'SQLite'}: identity permissions, advertiser isolation, export deduplication, exposure, revocation and expiry`,async t=>{
+ let now=Date.now();const dir=mkdtempSync(join(tmpdir(),'reach-identity-'));const s=remote?await createRemoteStore({url:'file:'+join(dir,'test.db'),clock:()=>now}):createStore(':memory:',{clock:()=>now});t.after(async()=>{await s.close();rmSync(dir,{recursive:true});});
+ const p=await s.addPublisher({name:'Identity fixture',origin:'https://fixture.example',region:'Thailand',category:'Food'}),other=await s.addPublisher({name:'Other',origin:'https://other.example',region:'Myanmar',category:'Travel'}),a=createAudienceService(s),sdk=createPublisherSDK(s,a),identity=createIdentityService(s);
+ let config=await sdk.config(p.id);config=await sdk.save(p.id,{...config,collectionEnabled:true,exposureCollectionEnabled:true,noticeText:'Consented fixture notice'});
+ const state=await sdk.audience(p.id,p.origin,{action:'grant',version:config.noticeVersion,adult:true,consent:true});const token=verifyAudience(state.audienceToken,await s.audienceKey(p.id),now);assert.match(token.profileHash,/^[a-f0-9]{64}$/);assert.equal(token.gender,'unknown');
+ let summary=await identity.summary(p.id);assert.equal(summary.reachOnly,1);assert.equal(summary.metaReady,0);const profileHash=summary.profiles[0].profileHash;
+ const link={publisherId:p.id,profileHash,type:'email_sha256',value:hash('fixture@example.invalid'),advertiser:'Fixture Brand',evidence:'consent-fixture-001',associationConfirmed:true,metaPermission:false,googlePermission:false,advertiserFirstParty:false,days:30};
+ await assert.rejects(identity.link({...link,publisherId:other.id}),/expired/);await assert.rejects(identity.link({...link,value:'raw@example.com'}),/SHA-256/);await assert.rejects(identity.link({...link,associationConfirmed:false}),/belongs/);
+ await identity.link(link);await assert.rejects(identity.exportAudience({publisherId:p.id,destination:'meta'}),/No export-ready/);
+ const dest={publisherId:p.id,accountId:'123456789',advertiser:'Fixture Brand',evidence:'account-reviewed-fixture',enabled:true,termsAccepted:true};for(const destination of ['meta','google'])await identity.saveDestination({...dest,destination});
+ await identity.link({...link,metaPermission:true,googlePermission:true});summary=await identity.summary(p.id);assert.equal(summary.metaReady,1);assert.equal(summary.googleReady,0);assert.match(summary.profiles[0].google.reasons.join(' '),/first-party/);
+ await identity.link({...link,metaPermission:true,googlePermission:true,advertiserFirstParty:true});summary=await identity.summary(p.id);assert.equal(summary.reachOnly,0);assert.equal(summary.googleReady,1);assert.equal(JSON.stringify(summary).includes(link.value),false);
+ await identity.saveDestination({...dest,destination:'google',advertiser:'Different Brand'});assert.equal((await identity.summary(p.id)).googleReady,0);await identity.saveDestination({...dest,destination:'google'});
+ const exported=await identity.exportAudience({publisherId:p.id,destination:'google'});assert.equal(exported.status,'prepared-not-sent');assert.equal(exported.identifierCount,1);assert.equal(exported.records[0].value,link.value);assert.equal(Number((await s.one('SELECT COUNT(*) AS n FROM audience_export_audit')).n),1);
+ // A linked decision counts as an audience view only after the server records its impression.
+ const cr='cr_'+randomBytes(16).toString('hex');await s.run('INSERT INTO creatives(id,name,mime,width,height,bytes,created_at) VALUES(?,?,?,?,?,?,?)',cr,'Fixture','image/png',300,250,Buffer.from('fixture'),now);const pl=await s.addPlacement({publisherId:p.id,name:'Fixture',width:300,height:250});const campaign=await s.addCampaign({name:'Exposure fixture',brand:'Fixture',creativeId:cr,placementId:pl.id,destination:'https://destination.example',status:'Active',budget:100,cpm:1000});const decision=(await s.decide(pl.id,p.origin)).decision;await identity.bind(decision.token,p.id,profileHash);assert.equal((await identity.summary(p.id,{kind:'exposed'})).total,0);await s.record(decision.token);assert.equal((await identity.summary(p.id,{kind:'exposed',campaignId:campaign.id})).total,1);assert.equal((await identity.summary(p.id,{kind:'exposed',campaignId:'other'})).total,0);
+ await identity.unlink({publisherId:p.id,profileHash});assert.equal((await identity.summary(p.id)).metaReady,0);await identity.link({...link,metaPermission:true});now+=31*86400000;assert.equal((await identity.summary(p.id)).total,0);assert.equal(Number((await s.one('SELECT COUNT(*) AS n FROM identity_links')).n),0);
+});
+for(const remote of [false,true])test(`${remote?'libSQL':'SQLite'}: signed publisher identity ingestion, paused collection, withdrawal and notice changes`,async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'reach-identity-signed-'));const s=remote?await createRemoteStore({url:'file:'+join(dir,'test.db')}):createStore(':memory:');t.after(async()=>{await s.close();rmSync(dir,{recursive:true});});const p=await s.addPublisher({name:'Signed',origin:'https://signed.example',region:'World',category:'Food'}),a=createAudienceService(s),sdk=createPublisherSDK(s,a),identity=createIdentityService(s),key=(await s.audienceKey(p.id)).audience_key,profileId=randomBytes(16).toString('hex');
+ let config=await sdk.save(p.id,{...await sdk.config(p.id),collectionEnabled:true});
+ const call=input=>{const nonce=randomBytes(16).toString('hex'),time=s.clock();return a.handle(input,{'x-reach-publisher':p.id,'x-reach-time':String(time),'x-reach-nonce':nonce,'x-reach-signature':createHmac('sha256',key).update(time+'.'+nonce+'.'+JSON.stringify(input)).digest('base64url')});};
+ await call({action:'grant',profileId,consent:true,adult:true,version:AUDIENCE_NOTICE,sdkNotice:config.noticeVersion});const input={action:'identity',profileId,type:'email_sha256',value:hash('signed@example.invalid'),advertiser:'Signed brand',evidence:'consent-and-association-001',associationConfirmed:true,metaPermission:true,googlePermission:false,advertiserFirstParty:false};
+ await assert.rejects(a.handle(input,{}),/publisher request/);await call({...input,publisherId:'spoofed',profileHash:'f'.repeat(64)});assert.equal((await identity.summary(p.id)).profiles[0].identities.length,1);
+ config=await sdk.save(p.id,{...config,collectionEnabled:false});assert.equal((await identity.summary(p.id)).total,0);await assert.rejects(call(input),/expired/);
+ config=await sdk.save(p.id,{...config,collectionEnabled:true,noticeText:'New purpose notice'});assert.equal((await identity.summary(p.id)).total,0);await assert.rejects(call(input),/expired/);
+ await call({action:'withdraw',profileId});assert.equal(Number((await s.one('SELECT COUNT(*) AS n FROM identity_links')).n),0);assert.equal(Number((await s.one('SELECT COUNT(*) AS n FROM audience_exposures')).n),0);
+});
+
+test('HTTP identity flow protects management, accepts only signed receipt linking and records real served impressions',async t=>{
+ const {createApp}=await import('../server/app.mjs'),{request}=await import('node:http'),{readFileSync}=await import('node:fs');
+ const app=createApp({baseUrl:'http://localhost:5279',port:5279,dbPath:':memory:'});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));t.after(()=>app.close());const port=app.server.address().port;
+ const req=(path,method='GET',body,headers={})=>new Promise((resolve,reject)=>{const raw=body===undefined?undefined:JSON.stringify(body),r=request({hostname:'127.0.0.1',port,path,method,agent:false,headers:{Host:'localhost:5279',Origin:'http://localhost:5279','Content-Type':'application/json',...(raw?{'Content-Length':Buffer.byteLength(raw)}:{}),...headers}},res=>{const chunks=[];res.on('data',x=>chunks.push(x));res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,text:Buffer.concat(chunks).toString()}));});r.on('error',reject);r.end(raw);});
+ assert.equal((await req('/api/identity/summary?publisherId=none')).status,401);const session=await req('/api/session','POST',{}),cookie=session.headers['set-cookie'][0].split(';')[0],admin={Cookie:cookie};
+ const s=app.store,p=s.addPublisher({name:'HTTP Identity',origin:'https://identity-http.example',region:'Thailand',category:'Food'}),sdk=createPublisherSDK(s,createAudienceService(s));
+ let config=await sdk.save(p.id,{...await sdk.config(p.id),collectionEnabled:true,exposureCollectionEnabled:true});const state=await sdk.audience(p.id,p.origin,{action:'grant',version:config.noticeVersion,adult:true,consent:true});
+ const input={action:'identity',receipt:state.receipt,type:'email_sha256',value:hash('http@example.invalid'),advertiser:'HTTP Brand',evidence:'http-fixture-permission',associationConfirmed:true,metaPermission:true,googlePermission:true,advertiserFirstParty:true};
+ assert.equal((await req('/audience/profile','POST',input)).status,403);assert.equal((await req('/sdk/v1/publishers/'+p.id+'/audience','POST',input,{Origin:p.origin})).status,400);
+ const key=s.audienceKey(p.id).audience_key,nonce=randomBytes(16).toString('hex'),time=String(s.clock()),signed={'x-reach-publisher':p.id,'x-reach-time':time,'x-reach-nonce':nonce,'x-reach-signature':createHmac('sha256',key).update(time+'.'+nonce+'.'+JSON.stringify(input)).digest('base64url')};
+ assert.equal((await req('/audience/profile','POST',input,signed)).status,200);assert.equal((await req('/audience/profile','POST',input,signed)).status,409);
+ const destination={publisherId:p.id,destination:'meta',accountId:'123456789',advertiser:'HTTP Brand',evidence:'http-destination-fixture',termsAccepted:true,enabled:true};
+ assert.equal((await req('/api/identity/destination','PUT',destination,{...admin,Origin:'https://evil.example'})).status,403);assert.equal((await req('/api/identity/destination','PUT',destination,admin)).status,200);
+ let summary=JSON.parse((await req('/api/identity/summary?publisherId='+p.id,'GET',undefined,admin)).text);assert.equal(summary.metaReady,1);assert.equal(summary.googleReady,0);
+ const cr=s.addCreative({name:'HTTP Identity fixture',mime:'image/png',data:readFileSync(new URL('../examples/reach-local-300x250.png',import.meta.url)).toString('base64')}),pl=s.addPlacement({publisherId:p.id,name:'HTTP Identity slot',width:300,height:250});s.addCampaign({name:'HTTP identity ad',brand:'HTTP',creativeId:cr.id,placementId:pl.id,destination:'https://destination.example',budget:100,cpm:1000,status:'Active'});
+ const ad=await req('/serve/'+pl.id+'?audience='+encodeURIComponent(state.audienceToken),'GET',undefined,{Referer:p.origin+'/'});assert.equal(ad.status,200);const decision=ad.text.match(/\/impression\/([A-Za-z0-9_-]+)/)[1];
+ const summaryPath='/api/identity/summary?publisherId='+p.id+'&kind=exposed';assert.equal(JSON.parse((await req(summaryPath,'GET',undefined,admin)).text).total,0);await req('/impression/'+decision);await req('/impression/'+decision);summary=JSON.parse((await req(summaryPath,'GET',undefined,admin)).text);assert.equal(summary.total,1);assert.equal(summary.profiles[0].views,1);
+ const exported=await req('/api/identity/export','POST',{publisherId:p.id,kind:'exposed',destination:'meta'},admin);assert.equal(exported.status,200);assert.equal(JSON.parse(exported.text).status,'prepared-not-sent');
+ await sdk.audience(p.id,p.origin,{action:'withdraw',receipt:state.receipt});assert.equal((await req('/api/identity/export','POST',{publisherId:p.id,destination:'meta'},admin)).status,409);assert.equal(s.all('SELECT * FROM identity_links').length,0);
+});
